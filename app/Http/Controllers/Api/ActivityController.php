@@ -12,7 +12,6 @@ class ActivityController extends Controller
     {
         $user = $request->user();
 
-        // Super Admin tidak boleh melihat data operasional masjid
         if ($user->role === 'super_admin') {
             return response()->json([
                 'success' => false,
@@ -20,7 +19,6 @@ class ActivityController extends Controller
             ], 403);
         }
 
-        // Admin hanya melihat kegiatan milik masjidnya sendiri
         $activities = Activity::where('mosque_id', $user->mosque_id)
             ->orderBy('activity_date', 'desc')
             ->orderBy('start_time', 'asc')
@@ -37,7 +35,6 @@ class ActivityController extends Controller
     {
         $user = $request->user();
 
-        // Hanya Admin Masjid yang dapat menambahkan kegiatan
         if ($user->role !== 'admin') {
             return response()->json([
                 'success' => false,
@@ -58,7 +55,6 @@ class ActivityController extends Controller
             'is_displayed_on_tv' => 'nullable|boolean',
         ]);
 
-        // mosque_id SELALU berasal dari akun Admin
         $activity = Activity::create([
             'mosque_id' => $user->mosque_id,
             'title' => $validated['title'],
@@ -79,5 +75,63 @@ class ActivityController extends Controller
             'message' => 'Kegiatan berhasil ditambahkan',
             'data' => $activity
         ], 201);
+    }
+
+    public function update(Request $request, $id)
+    {
+        $user = $request->user();
+
+        $activity = Activity::where('mosque_id', $user->mosque_id)
+            ->find($id);
+
+        if (!$activity) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kegiatan tidak ditemukan atau bukan milik masjid Anda'
+            ], 404);
+        }
+
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'speaker' => 'nullable|string|max:255',
+            'location' => 'nullable|string|max:255',
+            'activity_date' => 'required|date',
+            'start_time' => 'required',
+            'end_time' => 'nullable',
+            'image' => 'nullable|string|max:255',
+            'status' => 'nullable|in:scheduled,ongoing,completed,cancelled',
+            'is_displayed_on_tv' => 'nullable|boolean',
+        ]);
+
+        $activity->update($validated);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kegiatan berhasil diperbarui',
+            'data' => $activity->fresh()
+        ]);
+    }
+
+    public function destroy(Request $request, $id)
+    {
+        $user = $request->user();
+
+        $activity = Activity::where('mosque_id', $user->mosque_id)
+            ->find($id);
+
+        if (!$activity) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kegiatan tidak ditemukan atau bukan milik masjid Anda'
+            ], 404);
+        }
+
+        $activity->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kegiatan berhasil dihapus'
+        ]);
     }
 }

@@ -180,6 +180,9 @@ class PrayerScheduleController extends Controller
             'asr' => $schedule->asr,
             'maghrib' => $schedule->maghrib,
             'isha' => $schedule->isha,
+            'ihtiyat' => $schedule->ihtiyat ?? [],
+            'iqamah_delay' => $schedule->iqamah_delay ?? [],
+            'buzzer_settings' => $schedule->buzzer_settings ?? [],
         ]
     ]);
 }
@@ -242,6 +245,111 @@ public function today(Request $request)
             'asr' => $schedule->asr,
             'maghrib' => $schedule->maghrib,
             'isha' => $schedule->isha,
+            'ihtiyat' => $schedule->ihtiyat ?? [],
+            'iqamah_delay' => $schedule->iqamah_delay ?? [],
+            'buzzer_settings' => $schedule->buzzer_settings ?? [],
+            'friday_khutbah_mode' => (bool) $schedule->friday_khutbah_mode,
+            'friday_khatib' => $mosque->friday_khatib,
+            'friday_imam' => $mosque->friday_imam,
+            'friday_auto_mode' => (bool) $mosque->friday_auto_mode,
+        ]
+    ]);
+}
+
+
+public function saveSettings(Request $request)
+{
+    $user = $request->user();
+
+    if ($user->role !== 'admin') {
+        return response()->json([
+            'success' => false,
+            'message' => 'Hanya Admin Masjid yang dapat mengubah pengaturan jadwal salat'
+        ], 403);
+    }
+
+    $validated = $request->validate([
+        'ihtiyat' => 'required|array',
+        'ihtiyat.*' => 'required|integer|min:-30|max:30',
+
+        'iqamah_delay' => 'required|array',
+        'iqamah_delay.*' => 'required|integer|min:0|max:120',
+
+        'buzzer_settings' => 'required|array',
+        'buzzer_settings.*' => 'required|string|max:50',
+    ]);
+
+    $mosque = Mosque::find($user->mosque_id);
+
+    if (!$mosque) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Data masjid tidak ditemukan'
+        ], 404);
+    }
+
+    $timezone = $mosque->timezone ?? 'Asia/Jakarta';
+    $today = Carbon::now($timezone)->toDateString();
+
+    $schedule = PrayerSchedule::where('mosque_id', $mosque->id)
+        ->whereDate('date', $today)
+        ->first();
+
+    if (!$schedule) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Jadwal salat hari ini belum tersedia. Silakan sinkronisasi terlebih dahulu.'
+        ], 404);
+    }
+
+    $schedule->update([
+        'ihtiyat' => $validated['ihtiyat'],
+        'iqamah_delay' => $validated['iqamah_delay'],
+        'buzzer_settings' => $validated['buzzer_settings'],
+    ]);
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Pengaturan jadwal salat berhasil disimpan',
+        'data' => $schedule
+    ]);
+}
+
+public function saveFridaySettings(Request $request)
+{
+    $user = $request->user();
+
+    if ($user->role !== 'admin') {
+        return response()->json([
+            'success' => false,
+            'message' => 'Hanya Admin Masjid yang dapat mengubah pengaturan Salat Jumat'
+        ], 403);
+    }
+
+    $validated = $request->validate([
+        'friday_khatib' => 'nullable|string|max:255',
+        'friday_imam' => 'nullable|string|max:255',
+        'friday_auto_mode' => 'required|boolean',
+    ]);
+
+    $mosque = Mosque::find($user->mosque_id);
+
+    if (!$mosque) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Data masjid tidak ditemukan'
+        ], 404);
+    }
+
+    $mosque->update($validated);
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Pengaturan khusus Salat Jumat berhasil disimpan',
+        'data' => [
+            'friday_khatib' => $mosque->friday_khatib,
+            'friday_imam' => $mosque->friday_imam,
+            'friday_auto_mode' => $mosque->friday_auto_mode,
         ]
     ]);
 }

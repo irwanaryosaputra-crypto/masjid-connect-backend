@@ -23,10 +23,12 @@ class DisplayContent extends Model
     'start_date',
     'end_date',
     'created_by',
+    'scroll_speed',
 ];
 
     protected $casts = [
         'duration' => 'integer',
+        'scroll_speed' => 'integer',
         'order_number' => 'integer',
         'is_active' => 'boolean',
         'start_date' => 'date',

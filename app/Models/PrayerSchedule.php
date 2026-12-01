@@ -18,10 +18,17 @@ class PrayerSchedule extends Model
         'asr',
         'maghrib',
         'isha',
+        'ihtiyat',
+        'iqamah_delay',
+        'buzzer_settings',
+        'friday_khutbah_mode',
     ];
 
     protected $casts = [
         'date' => 'date',
+        'ihtiyat' => 'array',
+        'iqamah_delay' => 'array',
+        'buzzer_settings' => 'array',
     ];
 
     public function mosque()

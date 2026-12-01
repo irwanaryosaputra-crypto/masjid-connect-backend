@@ -11,6 +11,7 @@ class Activity extends Model
     protected $fillable = [
         'mosque_id',
         'title',
+        'category',
         'description',
         'speaker',
         'location',
